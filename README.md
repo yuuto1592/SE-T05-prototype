@@ -48,7 +48,24 @@
    python3 -m pytest
    ```
 
-`.venv/`、`__pycache__/`、データベース（`*.db`）は `.gitignore` に登録してあり、コミットされません。
+5. レシート読み取り（F4）の設定をします。F4は、授業で配られた Azure OpenAI を使います。`.env.example` をコピーして `.env` を作り、APIキーなどを書き込んでください。
+
+   Mac・Linux：
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Windows（PowerShell）：
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   - `.env` は `.gitignore` に入っているので、GitHubには上がりません。APIキーをコードやチャットに貼らないでください
+   - `.env` がなくてもアプリは動きます。その場合、レシートは読み取らずに手入力になります
+
+`.venv/`、`__pycache__/`、データベース（`*.db`）、`.env` は `.gitignore` に登録してあり、コミットされません。
 
 ## 起動方法
 
@@ -92,7 +109,8 @@ app.py                 # Flaskアプリ本体。画面ごとのルート（URL�
 db.py                  # データベースの作成・保存・読み出し
 checker.py             # 入力チェック（未入力・桁違い）
 calc.py                # 残高・集計・未入金者の計算
-receipt.py             # レシート画像から金額・科目を読み取る
+receipt.py             # レシート画像から金額・科目を読み取る（Azure OpenAI）
+.env.example           # 環境変数のひな形（コピーして .env を作る）
 templates/
   base.html            # 全画面に共通の枠（メニューなど）
   home.html
@@ -103,7 +121,7 @@ templates/
 static/style.css       # 画面の見た目
 tests/                 # pytest のテスト（test_<モジュール名>.py）
 requirements.txt
-.gitignore             # コミットしないファイル（仮想環境・データベースなど）
+.gitignore             # コミットしないファイル（仮想環境・データベース・.env など）
 README.md
 AGENTS.md
 ```

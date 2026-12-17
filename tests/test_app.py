@@ -48,7 +48,9 @@ def test_f4_entry_new_has_receipt_upload_form(client):
     html = client.get("/entries/new").get_data(as_text=True)
     assert 'action="/receipt"' in html
     assert 'enctype="multipart/form-data"' in html
-    assert 'accept="image/jpeg,image/png,image/webp,application/pdf"' in html
+    # Windows のファイル選択で PDF が出るよう、拡張子 .pdf も書く
+    accept = 'accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"'
+    assert accept in html
 
 
 def test_f4_image_and_type_are_passed_to_read_receipt(client, monkeypatch):

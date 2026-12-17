@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}入出金の入力{% endblock %}
+{% block content %}
+<h1>入出金の入力</h1>
+
+{% for message in messages %}
+<p class="warn-box">{{ message }}</p>
+{% endfor %}
+
+<section class="receipt-box">
+  <h2>レシートから読み取る</h2>
+  <p>レシートを撮影するか、画像を選んでください。読み取った内容は下のフォームに入ります。確認してから保存してください。</p>
+  <form action="{{ url_for('receipt_upload') }}" method="post" enctype="multipart/form-data">
+    <input type="file" name="receipt" accept="image/jpeg,image/png,image/webp" required>
+    <button type="submit" class="button-secondary">読み取る</button>
+  </form>
+</section>
+
+<form action="{{ url_for('entry_new') }}" method="post" class="entry-form">
+  <label>日付
+    <input type="date" name="date" value="{{ entry.date }}">
+  </label>
+
+  <fieldset>
+    <legend>収入・支出</legend>
+    {% for kind in ["収入", "支出"] %}
+    <label><input type="radio" name="kind" value="{{ kind }}" {% if entry.kind == kind %}checked{% endif %}>{{ kind }}</label>
+    {% endfor %}
+  </fieldset>
+
+  <label>項目
+    <select name="item">
+      <option value="">選んでください</option>
+      {% for item in items %}
+      <option value="{{ item }}" {% if entry.item == item %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>支払方法
+    <select name="method">
+      <option value="">選んでください</option>
+      {% for method in methods %}
+      <option value="{{ method }}" {% if entry.method == method %}selected{% endif %}>{{ method }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>金額（円）
+    <input type="number" name="amount" min="1" step="1" value="{{ entry.amount }}">
+  </label>
+
+  {# TODO: 会員名の選択（会費のとき）と単価・数量の自動計算は F3・F7 で追加する #}
+
+  <button type="submit" class="button-primary">保存する</button>
+</form>
+{% endblock %}

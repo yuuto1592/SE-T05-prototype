@@ -1,0 +1,48 @@
+body {
+  font-family: sans-serif;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.menu {
+  padding: 12px 16px;
+  background: #eef3f8;
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.warn-box {
+  padding: 12px;
+  border: 2px solid #c0392b;
+  background: #fdecea;
+  color: #8e1f14;
+}
+
+.receipt-box {
+  padding: 12px;
+  margin-bottom: 24px;
+  border: 1px solid #ccc;
+}
+
+.entry-form label,
+.entry-form fieldset {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.button-primary,
+.button-secondary {
+  padding: 10px 20px;
+  font-size: 18px;
+}
+
+.button-primary {
+  background: #2c6fbb;
+  color: #fff;
+  border: none;
+}

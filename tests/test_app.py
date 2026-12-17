@@ -48,7 +48,9 @@ def test_f4_entry_new_has_receipt_upload_form(client):
     html = client.get("/entries/new").get_data(as_text=True)
     assert 'action="/receipt"' in html
     assert 'enctype="multipart/form-data"' in html
-    assert 'accept="image/jpeg,image/png,image/webp,application/pdf"' in html
+    # Windows のファイル選択で PDF が出るよう、拡張子 .pdf も書く
+    accept = 'accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"'
+    assert accept in html
 
 
 def test_f4_image_and_type_are_passed_to_read_receipt(client, monkeypatch):
@@ -212,3 +214,19 @@ def test_f4_pdf_type_is_passed_to_read_receipt(client, monkeypatch):
         content_type="multipart/form-data",
     )
     assert received["mime_type"] == "application/pdf"
+
+
+def test_f4_read_success_message_is_shown(client, monkeypatch):
+    use_result(monkeypatch, FULL_RESULT)
+    html = post_receipt(client).get_data(as_text=True)
+    assert (
+        '<p class="info-box">'
+        "レシートから読み取りました。内容を確かめてから保存してください</p>"
+    ) in html
+    assert "読み取れませんでした" not in html
+
+
+def test_f4_success_message_is_not_shown_when_unread(client, monkeypatch):
+    use_result(monkeypatch, None)
+    html = post_receipt(client).get_data(as_text=True)
+    assert "レシートから読み取りました" not in html

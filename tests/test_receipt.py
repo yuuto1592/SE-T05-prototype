@@ -133,3 +133,33 @@ def test_f4_request_matches_responses_api(settings, monkeypatch):
     image = sent["body"]["input"][0]["content"][1]
     assert image["type"] == "input_image" and image["image_url"].startswith("data:image/jpeg;base64,")
     assert sent["body"]["text"]["format"]["type"] == "json_schema"
+
+
+def test_f4_unsupported_type_reason_is_logged(settings, caplog):
+    receipt.read_receipt(b"heic", "image/heic")
+    assert "image/heic" in caplog.text
+
+
+def test_f4_too_large_reason_is_logged(settings, caplog):
+    receipt.read_receipt(b"x" * (receipt.MAX_IMAGE_BYTES + 1), "image/jpeg")
+    assert "5MB" in caplog.text
+
+
+def test_f4_http_error_code_is_logged(settings, monkeypatch, caplog):
+    def fail(*args):
+        raise receipt.urllib.error.HTTPError(
+            "https://example", 401, "Unauthorized", {}, None
+        )
+    monkeypatch.setattr(receipt, "_call_api", fail)
+    assert receipt.read_receipt(JPEG, "image/jpeg") is None
+    assert "401" in caplog.text
+    assert "test-key" not in caplog.text
+
+
+def test_f4_all_blank_reason_is_logged(settings, monkeypatch, caplog):
+    values = {"amount": None, "date": None, "item": None}
+    monkeypatch.setattr(
+        receipt, "_call_api", lambda *args: make_response(values)
+    )
+    assert receipt.read_receipt(JPEG, "image/jpeg") is None
+    assert "読み取れた値がなかった" in caplog.text

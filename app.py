@@ -10,6 +10,9 @@ ITEMS = ["会費", "備品代", "イベント費", "通信費", "その他"]
 METHODS = ["現金", "銀行振込"]
 
 RECEIPT_ERROR_MESSAGE = "読み取れませんでした。手で入力してください"
+RECEIPT_READ_MESSAGE = (
+    "レシートから読み取りました。内容を確かめてから保存してください"
+)
 NOT_SAVED_MESSAGE = "保存しませんでした。入力を見直してください。"
 SAVED_MESSAGE = "保存しました"
 
@@ -28,12 +31,16 @@ def make_empty_entry():
     }
 
 
-def render_entry_new(entry, messages):
-    """入出金の入力画面を表示する。"""
+def render_entry_new(entry, messages, notices=None):
+    """入出金の入力画面を表示する。
+
+    messages は警告（赤い枠）、notices はお知らせ（青い枠）として表示する。
+    """
     return render_template(
         "entry_new.html",
         entry=entry,
         messages=messages,
+        notices=notices or [],
         items=ITEMS,
         methods=METHODS,
     )
@@ -93,4 +100,4 @@ def receipt_upload():
         {key: value for key, value in result.items() if value is not None}
     )
     # TODO: 収入/支出の区分を「支出」とあらかじめ入れてよいかは spec.md に書かれていない
-    return render_entry_new(entry, [])
+    return render_entry_new(entry, [], [RECEIPT_READ_MESSAGE])

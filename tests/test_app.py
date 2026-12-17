@@ -214,3 +214,19 @@ def test_f4_pdf_type_is_passed_to_read_receipt(client, monkeypatch):
         content_type="multipart/form-data",
     )
     assert received["mime_type"] == "application/pdf"
+
+
+def test_f4_read_success_message_is_shown(client, monkeypatch):
+    use_result(monkeypatch, FULL_RESULT)
+    html = post_receipt(client).get_data(as_text=True)
+    assert (
+        '<p class="info-box">'
+        "レシートから読み取りました。内容を確かめてから保存してください</p>"
+    ) in html
+    assert "読み取れませんでした" not in html
+
+
+def test_f4_success_message_is_not_shown_when_unread(client, monkeypatch):
+    use_result(monkeypatch, None)
+    html = post_receipt(client).get_data(as_text=True)
+    assert "レシートから読み取りました" not in html

@@ -6,6 +6,7 @@ import pytest
 import receipt
 
 JPEG = b"\xff\xd8\xff fake image"
+PDF = b"%PDF-1.4 fake pdf"
 
 
 def make_response(values):
@@ -56,7 +57,49 @@ def test_f4_api_error_falls_back_to_manual(settings, monkeypatch):
 
 
 def test_f4_rejects_unsupported_file(settings):
-    assert receipt.read_receipt(b"%PDF-1.4", "application/pdf") is None
+    assert receipt.read_receipt(b"GIF89a", "image/gif") is None
+
+
+def test_f4_reads_pdf(settings, monkeypatch):
+    values = {"amount": 1280, "date": "2026-12-10", "item": "備品代"}
+    monkeypatch.setattr(
+        receipt, "_call_api", lambda *args: make_response(values)
+    )
+    assert receipt.read_receipt(PDF, "application/pdf") == values
+
+
+def test_f4_rejects_too_large_pdf(settings):
+    too_large = b"%PDF-" + b"x" * receipt.MAX_IMAGE_BYTES
+    assert receipt.read_receipt(too_large, "application/pdf") is None
+
+
+def test_f4_pdf_is_sent_as_file(settings, monkeypatch):
+    sent = {}
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            values = {"amount": 300, "date": "2026-12-01", "item": "その他"}
+            return json.dumps(make_response(values)).encode("utf-8")
+
+    def fake_urlopen(request, timeout):
+        sent["body"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse()
+
+    monkeypatch.setattr(receipt.urllib.request, "urlopen", fake_urlopen)
+    receipt.read_receipt(PDF, "application/pdf")
+    content = sent["body"]["input"][0]["content"]
+    assert content[0]["type"] == "input_text"
+    assert content[1]["type"] == "input_file"
+    assert content[1]["filename"].endswith(".pdf")
+    assert content[1]["file_data"].startswith(
+        "data:application/pdf;base64,"
+    )
 
 
 def test_f4_rejects_too_large_image(settings):

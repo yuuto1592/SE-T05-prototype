@@ -48,7 +48,7 @@ def test_f4_entry_new_has_receipt_upload_form(client):
     html = client.get("/entries/new").get_data(as_text=True)
     assert 'action="/receipt"' in html
     assert 'enctype="multipart/form-data"' in html
-    assert 'accept="image/jpeg,image/png,image/webp"' in html
+    assert 'accept="image/jpeg,image/png,image/webp,application/pdf"' in html
 
 
 def test_f4_image_and_type_are_passed_to_read_receipt(client, monkeypatch):
@@ -198,3 +198,17 @@ def test_f6_home_has_entry_new_button(client):
         '<a href="/entries/new" class="button-primary">入出金を入力する</a>'
         in html
     )
+
+
+def test_f4_pdf_type_is_passed_to_read_receipt(client, monkeypatch):
+    received = use_result(monkeypatch, FULL_RESULT)
+    client.post(
+        "/receipt",
+        data={
+            "receipt": (
+                io.BytesIO(b"%PDF-1.4"), "receipt.pdf", "application/pdf"
+            )
+        },
+        content_type="multipart/form-data",
+    )
+    assert received["mime_type"] == "application/pdf"

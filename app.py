@@ -39,6 +39,15 @@ def render_entry_new(entry, messages):
     )
 
 
+@app.route("/")
+def home():
+    """ホーム画面。一番上に、いまの残高を大きな文字で表示する。"""
+    # TODO: 未入金者の人数は、F1（calc.py の未入金者の計算）ができたら渡す
+    return render_template(
+        "home.html", balance=calc.calc_balance(db.get_entries())
+    )
+
+
 @app.route("/entries")
 def entry_list():
     """入出金一覧。表示のたびに、すべての入出金から残高を計算し直す。"""

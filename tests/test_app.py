@@ -160,3 +160,41 @@ def test_f8_amount_not_number_is_not_saved(client):
     assert response.status_code == 200
     assert "保存しませんでした。入力を見直してください。" in html
     assert db.get_entries() == []
+
+
+def test_f6_home_shows_balance(client):
+    post_entry(client, "収入", 3000)
+    post_entry(client, "支出", 1210)
+    html = client.get("/").get_data(as_text=True)
+    assert '<p class="balance-big">1,790円</p>' in html
+
+
+def test_f6_balance_is_at_top_of_home(client):
+    html = client.get("/").get_data(as_text=True)
+    main = html[html.index("<main>"):]
+    assert main.index("balance-big") < main.index("入出金を入力する")
+
+
+def test_f6_balance_of_no_entries_is_zero(client):
+    html = client.get("/").get_data(as_text=True)
+    assert '<p class="balance-big">0円</p>' in html
+
+
+def test_f6_minus_balance_is_red(client):
+    post_entry(client, "支出", 500)
+    html = client.get("/").get_data(as_text=True)
+    assert '<p class="balance-big balance-minus">-500円</p>' in html
+
+
+def test_f6_plus_balance_is_not_red(client):
+    post_entry(client, "収入", 500)
+    html = client.get("/").get_data(as_text=True)
+    assert "balance-minus" not in html
+
+
+def test_f6_home_has_entry_new_button(client):
+    html = client.get("/").get_data(as_text=True)
+    assert (
+        '<a href="/entries/new" class="button-primary">入出金を入力する</a>'
+        in html
+    )

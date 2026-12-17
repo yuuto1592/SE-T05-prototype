@@ -9,9 +9,9 @@
 
 <section class="receipt-box">
   <h2>レシートから読み取る</h2>
-  <p>レシートを撮影するか、画像を選んでください。読み取った内容は下のフォームに入ります。確認してから保存してください。</p>
+  <p>レシートを撮影するか、画像かPDFを選んでください。読み取った内容は下のフォームに入ります。確認してから保存してください。</p>
   <form action="{{ url_for('receipt_upload') }}" method="post" enctype="multipart/form-data">
-    <input type="file" name="receipt" accept="image/jpeg,image/png,image/webp" required>
+    <input type="file" name="receipt" accept="image/jpeg,image/png,image/webp,application/pdf" required>
     <button type="submit" class="button-secondary">読み取る</button>
   </form>
 </section>

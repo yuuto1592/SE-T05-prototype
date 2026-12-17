@@ -1,6 +1,6 @@
 """レシートの読み取り（F4）
 
-レシートの画像を Azure OpenAI（Responses API）に送り、合計金額・日付・項目を読み取る。
+レシートの画像またはPDFを Azure OpenAI（Responses API）に送り、合計金額・日付・項目を読み取る。
 読み取れなかったときは None を返し、画面では手入力に切り替える（docs/spec.md の F4）。
 
 使い方（app.py の receipt_upload から呼ぶ）:
@@ -26,14 +26,16 @@ from pathlib import Path
 # TODO: 結合のときに db.py の ITEMS と1つにまとめる
 ITEMS = ["会費", "備品代", "イベント費", "通信費", "その他"]
 
-ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"]
-MAX_IMAGE_BYTES = 5 * 1024 * 1024   # 5MB
+IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"]
+PDF_MIME_TYPE = "application/pdf"
+ALLOWED_MIME_TYPES = IMAGE_MIME_TYPES + [PDF_MIME_TYPE]
+MAX_IMAGE_BYTES = 5 * 1024 * 1024   # 5MB（PDFも同じ上限）
 TIMEOUT_SECONDS = 30
 DEFAULT_API_VERSION = "2025-04-01-preview"
 ENV_FILE = Path(__file__).with_name(".env")
 
 PROMPT = (
-    "これは自治会の会計で使うレシートの画像です。次の3つを読み取ってください。\n"
+    "これは自治会の会計で使うレシートの画像またはPDFです。次の3つを読み取ってください。\n"
     "- amount: 支払った合計金額（税込）。円の整数で書く。読み取れなければ null\n"
     "- date: 購入した日付。YYYY-MM-DD の形で書く。読み取れなければ null\n"
     "- item: 買ったものから判断した項目。次のどれか1つ："
@@ -106,9 +108,21 @@ def read_receipt(image_bytes, mime_type):
     return result
 
 
+def _make_file_content(file_bytes, mime_type):
+    """画像は input_image、PDF は input_file として送る形にする"""
+    encoded = base64.b64encode(file_bytes).decode("ascii")
+    data_url = f"data:{mime_type};base64,{encoded}"
+    if mime_type == PDF_MIME_TYPE:
+        return {
+            "type": "input_file",
+            "filename": "receipt.pdf",
+            "file_data": data_url,
+        }
+    return {"type": "input_image", "image_url": data_url}
+
+
 def _call_api(settings, image_bytes, mime_type):
-    """Responses API に画像と指示文を送り、返事（辞書）を返す"""
-    image_url = f"data:{mime_type};base64," + base64.b64encode(image_bytes).decode("ascii")
+    """Responses API に画像またはPDFと指示文を送り、返事（辞書）を返す"""
     body = {
         "model": settings["deployment"],
         "input": [
@@ -116,7 +130,7 @@ def _call_api(settings, image_bytes, mime_type):
                 "role": "user",
                 "content": [
                     {"type": "input_text", "text": PROMPT},
-                    {"type": "input_image", "image_url": image_url},
+                    _make_file_content(image_bytes, mime_type),
                 ],
             }
         ],

@@ -71,8 +71,15 @@
 
 仮想環境を有効にしてから（上の手順2の2行目）、次を実行します。
 
+Mac・Linux:
+
 ```bash
 python3 -m flask run
+```
+Windows(PowerShell):
+
+```bash
+python -m flask run
 ```
 
 ブラウザで http://127.0.0.1:5000/ を開きます。テストは `python3 -m pytest` で実行します。

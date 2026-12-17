@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}入出金一覧{% endblock %}
+{% block content %}
+<h1>入出金一覧</h1>
+
+{% for message in messages %}
+<p class="info-box">{{ message }}</p>
+{% endfor %}
+
+<p>いまの残高：<span class="balance-now">{{ "{:,}".format(balance) }}円</span></p>
+
+{% if rows %}
+<table class="entry-table">
+  <thead>
+    <tr>
+      <th>日付</th>
+      <th>収入・支出</th>
+      <th>項目</th>
+      <th>支払方法</th>
+      <th>会員名</th>
+      <th>金額</th>
+      <th>この時点の残高</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.date }}</td>
+      <td>{{ row.kind }}</td>
+      <td>{{ row.item }}</td>
+      <td>{{ row.method }}</td>
+      <td>{{ row.member_name }}</td>
+      <td class="amount-cell">{{ "{:,}".format(row.amount) }}円</td>
+      <td class="balance-cell">{{ "{:,}".format(row.balance) }}円</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>まだ入出金の記録はありません。</p>
+{% endif %}
+
+<p><a href="{{ url_for('entry_new') }}" class="button-primary">入出金を入力する</a></p>
+{% endblock %}

@@ -9,6 +9,7 @@
 <body>
   <nav class="menu">
     {# TODO: ほかの画面ができたら、url_for でメニューに追加する #}
+    <a href="{{ url_for('home') }}">ホーム</a>
     <a href="{{ url_for('entry_list') }}">入出金一覧</a>
     <a href="{{ url_for('entry_new') }}">入出金を入力する</a>
   </nav>

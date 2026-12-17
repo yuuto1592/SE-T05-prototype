@@ -79,3 +79,23 @@ main {
 .entry-table .balance-cell {
   text-align: right;
 }
+
+.balance-box h1 {
+  margin-bottom: 0;
+  font-size: 20px;
+}
+
+.balance-big {
+  margin-top: 4px;
+  font-size: 56px;
+  font-weight: bold;
+}
+
+.balance-minus {
+  color: #c0392b;
+}
+
+a.button-primary {
+  display: inline-block;
+  text-decoration: none;
+}

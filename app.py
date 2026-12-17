@@ -1,6 +1,8 @@
 """自治会会計管理アプリ本体。画面ごとのルート（URLと処理）を書く。"""
-from flask import Flask, render_template, request
+from flask import Flask, redirect, render_template, request, url_for
 
+import calc
+import db
 import receipt
 
 # TODO: 結合のときに db.py の ITEMS・METHODS と1つにまとめる
@@ -8,6 +10,8 @@ ITEMS = ["会費", "備品代", "イベント費", "通信費", "その他"]
 METHODS = ["現金", "銀行振込"]
 
 RECEIPT_ERROR_MESSAGE = "読み取れませんでした。手で入力してください"
+NOT_SAVED_MESSAGE = "保存しませんでした。入力を見直してください。"
+SAVED_MESSAGE = "保存しました"
 
 app = Flask(__name__)
 
@@ -35,16 +39,34 @@ def render_entry_new(entry, messages):
     )
 
 
+@app.route("/entries")
+def entry_list():
+    """入出金一覧。表示のたびに、すべての入出金から残高を計算し直す。"""
+    entries = db.get_entries()
+    messages = [SAVED_MESSAGE] if request.args.get("saved") else []
+    return render_template(
+        "entry_list.html",
+        rows=calc.calc_entry_balances(entries),
+        balance=calc.calc_balance(entries),
+        messages=messages,
+    )
+
+
 @app.route("/entries/new", methods=["GET", "POST"])
 def entry_new():
-    """入出金の入力画面。"""
-    if request.method == "POST":
-        # TODO: 保存の処理（F7の入力チェック、F8の保存と残高の再計算）はまだない。
-        # 入力した内容はフォームに残して、画面をそのまま表示する。
-        entry = make_empty_entry()
-        entry.update({key: request.form.get(key, "") for key in entry})
-        return render_entry_new(entry, ["保存の機能はまだ準備中です"])
-    return render_entry_new(make_empty_entry(), [])
+    """入出金の入力画面。保存したら入出金一覧に移る。"""
+    if request.method == "GET":
+        return render_entry_new(make_empty_entry(), [])
+    entry = make_empty_entry()
+    entry.update({key: request.form.get(key, "") for key in entry})
+    # TODO: F7 の checker.check_entry() ができたら、ここで errors を確かめる
+    try:
+        amount = int(entry["amount"])
+    except ValueError:
+        # 入力した内容はフォームに残す
+        return render_entry_new(entry, [NOT_SAVED_MESSAGE])
+    db.save_entry({**entry, "amount": amount})
+    return redirect(url_for("entry_list", saved=1))
 
 
 @app.route("/receipt", methods=["POST"])

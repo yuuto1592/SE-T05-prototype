@@ -1,19 +1,24 @@
-"""F4 レシートの読み取り画面（POST /receipt）のテスト。
+"""画面のテスト。
 
-Azure OpenAI は呼ばずに、receipt.read_receipt を差し替えて確かめる。
+F4：レシートの読み取り（POST /receipt）。Azure OpenAI は呼ばずに、
+receipt.read_receipt を差し替えて確かめる。
+F8：保存したあとの残高の再計算と、入出金一覧（/entries）。
 """
 import io
 
 import pytest
 
 import app as app_module
+import db
 import receipt
 
 FULL_RESULT = {"amount": 1210, "date": "2026-12-16", "item": "備品代"}
 
 
 @pytest.fixture
-def client():
+def client(tmp_path, monkeypatch):
+    # テストごとに空のデータベースを使う
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     app_module.app.config["TESTING"] = True
     return app_module.app.test_client()
 
@@ -92,3 +97,66 @@ def test_f4_no_file_shows_message(client):
     html = response.get_data(as_text=True)
     assert response.status_code == 200
     assert "読み取れませんでした。手で入力してください" in html
+
+
+def post_entry(client, kind, amount, date="2026-12-16"):
+    return client.post(
+        "/entries/new",
+        data={
+            "date": date,
+            "kind": kind,
+            "item": "その他",
+            "method": "現金",
+            "amount": str(amount),
+        },
+    )
+
+
+def test_f8_saved_entry_goes_to_entry_list(client):
+    response = post_entry(client, "収入", 3000)
+    assert response.status_code == 302
+    assert response.headers["Location"].startswith("/entries")
+    assert len(db.get_entries()) == 1
+
+
+def test_f8_saved_message_is_shown(client):
+    response = post_entry(client, "収入", 3000)
+    html = client.get(response.headers["Location"]).get_data(as_text=True)
+    assert "保存しました" in html
+
+
+def test_f8_balance_is_recalculated_after_each_save(client):
+    post_entry(client, "収入", 3000)
+    html = client.get("/entries").get_data(as_text=True)
+    assert 'class="balance-now">3,000円' in html
+    post_entry(client, "支出", 1210)
+    html = client.get("/entries").get_data(as_text=True)
+    assert 'class="balance-now">1,790円' in html
+
+
+def test_f8_entry_list_shows_balance_of_each_row(client):
+    post_entry(client, "収入", 3000, "2026-04-01")
+    post_entry(client, "支出", 1210, "2026-04-10")
+    post_entry(client, "収入", 3000, "2026-05-01")
+    html = client.get("/entries").get_data(as_text=True)
+    row_balances = [
+        '<td class="balance-cell">3,000円</td>',
+        '<td class="balance-cell">1,790円</td>',
+        '<td class="balance-cell">4,790円</td>',
+    ]
+    positions = [html.index(text) for text in row_balances]
+    assert positions == sorted(positions)
+
+
+def test_f8_entry_list_without_entries(client):
+    response = client.get("/entries")
+    assert response.status_code == 200
+    assert 'class="balance-now">0円' in response.get_data(as_text=True)
+
+
+def test_f8_amount_not_number_is_not_saved(client):
+    response = post_entry(client, "収入", "abc")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "保存しませんでした。入力を見直してください。" in html
+    assert db.get_entries() == []

@@ -86,17 +86,26 @@ def read_receipt(image_bytes, mime_type):
     値ごとに読み取れなかったものは None になる（その欄は空欄で表示する）。
     3つとも読み取れなかったときは、関数全体として None を返す。
     """
-    if mime_type not in ALLOWED_MIME_TYPES or not image_bytes or len(image_bytes) > MAX_IMAGE_BYTES:
+    if not _is_acceptable_file(image_bytes, mime_type):
         return None
 
     settings = load_settings()
     if settings is None:
-        logger.info("Azure OpenAI の設定がないため、レシートは読み取らない")
+        logger.warning(
+            "Azure OpenAI の設定（.env）がないため、レシートは読み取らない"
+        )
         return None
 
     try:
         response = _call_api(settings, image_bytes, mime_type)
         raw = json.loads(_get_output_text(response))
+    except urllib.error.HTTPError as error:
+        # キーが含まれないよう、返事の番号だけを記録する
+        # （401：キーか接続先の誤り、404：接続先・デプロイ名・バージョンの誤り）
+        logger.warning(
+            "レシートの読み取りに失敗した: HTTPError %s", error.code
+        )
+        return None
     except (urllib.error.URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
         # キーが含まれないよう、エラーの種類だけを記録する
         logger.warning("レシートの読み取りに失敗した: %s", type(error).__name__)
@@ -104,8 +113,26 @@ def read_receipt(image_bytes, mime_type):
 
     result = _normalize(raw)
     if all(value is None for value in result.values()):
+        logger.warning("レシートから読み取れた値がなかった")
         return None
     return result
+
+
+def _is_acceptable_file(file_bytes, mime_type):
+    """受け付けるファイルか調べ、受け付けないときは理由を記録する"""
+    if mime_type not in ALLOWED_MIME_TYPES:
+        logger.warning("受け付けないファイルの種類: %s", mime_type)
+        return False
+    if not file_bytes:
+        logger.warning("ファイルが空だった")
+        return False
+    if len(file_bytes) > MAX_IMAGE_BYTES:
+        logger.warning(
+            "ファイルが大きすぎる: %.1fMB（5MBまで）",
+            len(file_bytes) / 1024 / 1024,
+        )
+        return False
+    return True
 
 
 def _make_file_content(file_bytes, mime_type):

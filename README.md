@@ -5,12 +5,73 @@
 - 利用者：会計担当（ペルソナ：田中幸子さん）、内容を確認する役員
 - 使っている技術：Python 3、Flask、SQLite
 
+## 初期セットアップ（最初の1回だけ）
+
+必要なもの：Python 3 と Git
+
+1. リポジトリを手元にコピーして、フォルダに入ります。
+
+   ```bash
+   git clone https://github.com/yuuto1592/SE-T05-prototype.git
+   cd SE-T05-prototype
+   ```
+
+2. 仮想環境（このアプリ専用のPython環境）を作って、有効にします。
+
+   Mac・Linux：
+
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+
+   Windows（PowerShell）：
+
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+
+   - Windowsでは `python3` ではなく `python` を使います（以下も同じです）
+   - 「スクリプトの実行が無効」と出たときは、`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を実行してからやり直します
+   - 有効になると、行の先頭に `(.venv)` と表示されます
+
+3. 必要なライブラリを入れます。
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. テストを実行して、すべて通ることを確かめます。
+
+   ```bash
+   python3 -m pytest
+   ```
+
+5. レシート読み取り（F4）の設定をします。F4は、授業で配られた Azure OpenAI を使います。`.env.example` をコピーして `.env` を作り、APIキーなどを書き込んでください。
+
+   Mac・Linux：
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Windows（PowerShell）：
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   - `.env` は `.gitignore` に入っているので、GitHubには上がりません。APIキーをコードやチャットに貼らないでください
+   - `.env` がなくてもアプリは動きます。その場合、レシートは読み取らずに手入力になります
+
+`.venv/`、`__pycache__/`、データベース（`*.db`）、`.env` は `.gitignore` に登録してあり、コミットされません。
+
 ## 起動方法
 
+仮想環境を有効にしてから（上の手順2の2行目）、次を実行します。
+
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
 python3 -m flask run
 ```
 
@@ -48,7 +109,8 @@ app.py                 # Flaskアプリ本体。画面ごとのルート（URL�
 db.py                  # データベースの作成・保存・読み出し
 checker.py             # 入力チェック（未入力・桁違い）
 calc.py                # 残高・集計・未入金者の計算
-receipt.py             # レシート画像から金額・科目を読み取る
+receipt.py             # レシート画像から金額・科目を読み取る（Azure OpenAI）
+.env.example           # 環境変数のひな形（コピーして .env を作る）
 templates/
   base.html            # 全画面に共通の枠（メニューなど）
   home.html
@@ -59,6 +121,7 @@ templates/
 static/style.css       # 画面の見た目
 tests/                 # pytest のテスト（test_<モジュール名>.py）
 requirements.txt
+.gitignore             # コミットしないファイル（仮想環境・データベース・.env など）
 README.md
 AGENTS.md
 ```

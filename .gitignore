@@ -1,0 +1,18 @@
+# Pythonの仮想環境
+.venv/
+
+# Pythonが自動で作るファイル
+__pycache__/
+*.pyc
+
+# pytestが自動で作るファイル
+.pytest_cache/
+
+# データベース（各自のPCで作る）
+*.db
+
+# APIキーなどの設定（各自のPCで .env.example から作る）
+.env
+
+# アップロードされたレシート画像
+uploads/
